@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.js';
+import {createPoliceReflections} from '../dist/police-reflections.js';
+import {mirrorWaterCamera} from '../dist/city-reflection-probe.js';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1.8,.1,22000),mirror=camera.clone();
+camera.position.set(0,4,25);camera.lookAt(0,0,0);mirrorWaterCamera(camera,mirror);
+const boats=Array.from({length:3},(_,i)=>{
+ const mesh=new T.Group();mesh.position.set(i*3,.2,-i*8);mesh.rotation.set(.035,.22,-.04);
+ const lights=[0xff1025,0x156dff].map((color,i)=>{const lamp=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color}));lamp.position.set(i?.65:-.65,2.4,0);mesh.add(lamp);return lamp;});return {mesh,lights};
+});
+const {mesh,update}=createPoliceReflections(scene,boats,[new T.Plane(new T.Vector3(0,1,0),0)]);
+update(mirror);assert.equal(scene.children.length,1);assert.equal(mesh.count,3);
+const tri=mesh.geometry.attributes.position.count/3;assert(tri<128);
+boats[0].mesh.position.x+=1.5;boats[0].mesh.rotation.set(.08,1.3,-.09);
+boats[0].lights[0].material.color.multiplyScalar(3);boats[0].lights[1].material.color.multiplyScalar(.12);
+update(mirror);
+const matrix=new T.Matrix4();mesh.getMatrixAt(0,matrix);
+matrix.elements.forEach((v,i)=>assert(Math.abs(v-boats[0].mesh.matrixWorld.elements[i])<1e-5));
+assert.equal(mesh.geometry.attributes.patrolFlash.getX(0),3);assert(Math.abs(mesh.geometry.attributes.patrolFlash.getY(0)-.12)<1e-6);
+boats[0].mesh.visible=false;boats[1].mesh.position.z=1700;boats[2].mesh.position.z=180;
+update(mirror);assert.equal(mesh.count,0);assert(!mesh.visible);console.log('PASS moving hull and beacon alignment, water clipping, range/frustum culling;',tri,'triangles per visible boat in one batch');

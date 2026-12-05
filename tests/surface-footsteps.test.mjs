@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {footstepSurface,advanceWoodStride,WoodFootsteps} from '../dist/wood-footsteps.js';
+const p={x:0,y:40,z:0},dock={x:0,z:0,w:10,d:10,height:40};
+assert.equal(footstepSurface(p,40,null,[]),'roof');
+assert.equal(footstepSurface(p,40,40,[]),'metal');
+assert.equal(footstepSurface(p,40,20,[]),'roof');
+assert.equal(footstepSurface(p,40,null,[dock]),'wood');
+assert.equal(footstepSurface(p,40,null,[{...dock,height:3},{...dock,x:100}]),'roof');
+assert.equal(footstepSurface(p,40,null,[],false),null);
+assert.equal(footstepSurface(p,null,null,[]),null);
+assert.equal(footstepSurface({...p,y:41},40,null,[]),null);
+assert.equal(advanceWoodStride(0,0,true,false).step,false);
+assert.equal(advanceWoodStride(1.7,.2,true,false).step,true);
+assert.equal(advanceWoodStride(1.7,.2,false,false).distance,0);
+// Surface voices share one buffer/context; every transient schedules cleanup.
+let buffers=0,starts=0,stops=0,frequencies=[];
+const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),playbackRate:param(),start(){starts++},stop(){stops++}});
+globalThis.AudioContext=class{currentTime=0;sampleRate=100;state='running';destination={};createBuffer(){buffers++;return{getChannelData:()=>new Float32Array(100)}}createGain(){return node()}createBufferSource(){return node()}createBiquadFilter(){const n=node();Object.defineProperty(n.frequency,'value',{set(v){frequencies.push(v)}});return n}createOscillator(){return node()}};
+const audio=new WoodFootsteps();audio.play(false,'wood');const wood=frequencies.slice();frequencies=[];audio.play(true,'roof');audio.enabled(false);
+assert.equal(buffers,1);assert.equal(starts,10);assert.equal(stops,10);assert(frequencies[1]>wood[1]);
+console.log('PASS rooftop/plank/dock contacts, air/water suppression, stride timing, shared audio and bounded voices');

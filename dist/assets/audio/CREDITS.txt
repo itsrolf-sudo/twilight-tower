@@ -1,0 +1,4 @@
+Player damage vocals: Hurt Sound Effects by EZduzziteh
+https://opengameart.org/content/hurt-sound-effects
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original files hurt_03.mp3, hurt_04.mp3, hurt_06.mp3; locally renamed.

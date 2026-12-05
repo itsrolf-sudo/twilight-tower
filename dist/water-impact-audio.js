@@ -1,0 +1,15 @@
+import {impactSamples} from './impact-buffers.js';
+// Reusable noise buffer with separate splash, impact and footstep envelopes.
+export class WaterImpactAudio {
+ start(){try{this.context??=new AudioContext();if(this.context.state==='suspended')this.context.resume();if(!this.buffer){const c=this.context;this.buffer=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate);const samples=this.buffer.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;}if(!this.samples)this.samples=impactSamples(this.context);if(!this.output){this.output=this.context.createGain();this.output.connect(this.context.destination);this.limiter=this.context.createDynamicsCompressor();this.limiter.threshold.value=-8;this.limiter.knee.value=8;this.limiter.ratio.value=6;this.limiter.attack.value=.003;this.limiter.release.value=.18;this.limiter.connect(this.output);}}catch{}}
+ play(kind='step',distance=0){this.start();const c=this.context;if(!c||!this.buffer)return;if(kind==='step'){this.wade(distance);return;}const now=c.currentTime,level=1/(1+distance*.07),duration=kind==='landing'?.8:kind==='bullet'?.3:.32;
+ const master=c.createGain();master.gain.value=level*.45;master.connect(this.output);
+ const layer=(frequency,volume,delay,tail)=>{const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();source.buffer=this.buffer;source.playbackRate.value=.92+Math.random()*.16;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.6;gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(volume,now+delay+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+tail);source.connect(filter);filter.connect(gain);gain.connect(master);source.start(now+delay);source.stop(now+delay+tail);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};};
+ layer(kind==='bullet'?1800:650,kind==='landing'?.55:.25,0,duration);layer(3800,.16,.018,duration*.6);if(kind==='landing')layer(240,.3,.03,.45);if(kind==='step')layer(1100,.1,.09,.22);
+ setTimeout(()=>master.disconnect(),(duration+.2)*1000);
+ }
+ setEnabled(value){if(this.output)this.output.gain.setTargetAtTime(value?1:0,this.context.currentTime,.025);}
+ cached(buffer,level,pan=0,rate=1){const c=this.context;if(!c||!buffer)return;this.voices??=new Set();if(this.voices.size>=8)return;const source=c.createBufferSource(),gain=c.createGain(),panner=c.createStereoPanner();source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level;panner.pan.value=Math.max(-1,Math.min(1,pan));source.connect(gain);gain.connect(panner);panner.connect(this.limiter);this.voices.add(source);source.onended=()=>{source.disconnect();gain.disconnect();panner.disconnect();this.voices.delete(source);};source.start();}
+ explode(distance=0,pan=0){this.start();if(!this.samples)return;this.cached(this.samples.explosion,1.15/(1+(Math.max(0,distance)/38)**1.35),pan,.94+Math.random()*.1);}
+ wade(distance=0){if(!this.samples)return;this.left=!this.left;this.stepIndex=((this.stepIndex??-1)+1)%4;this.cached(this.samples.steps[this.stepIndex],.65/(1+distance*.07),this.left?-.12:.12,.94+Math.random()*.12);}
+}

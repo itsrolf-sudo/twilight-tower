@@ -1,0 +1,11 @@
+# Post-collapse Manhattan
+
+Ordinary facade windows use a deterministic integer hash shared by the shader and nearby boarded-window geometry. A full 997-value cycle yields 3.21% powered rooms. These warm survivor lights fade between 180 and 450 metres; far building materials remain unpowered. Broken/boarded masks never remove the watertight building shell or alter collisions. Damage is concentrated below 16 metres, with fewer broken panes above 55 metres.
+
+Parallax rooms now include tilted furniture silhouettes, fallen shelving, damp patches and uneven blinds. Existing near-room geometry uses unpowered, faded materials, fallen doors and monitors, displaced furniture, scattered books and shorter curtains. Nearby boards consume the existing relief-instance budget. This is a procedural material/detail upgrade, not a collection of scanned destroyed apartments.
+
+Ordinary landmark materials are cached clones preserving their original shader hooks, with emissive contributions removed at the final lighting composition. This also disables baked Empire State uplighting. Gram's/Seagram, Liberty Tower, 590 Madison and 56 Leonard are excluded, preserving faction identities and shared originals. Dock lights remain operational. Public streetlights, traffic signals, subway globes, bridge strips and advertisements are unpowered. Aerial vehicles and gameplay warning lights remain functional.
+
+The cached reflection probe retains only dark building silhouettes and sky, removing invented illuminated proxy windows. Advertising panels no longer feed water-light reflections; faction docks and moving shuttle lights retain the existing four-source budget. No new render pass, dynamic light or material bucket is added. Lighting retains the sunset with slightly cooler/dimmer ambient fill.
+
+Validation: deterministic electricity and damage distribution, preserved shared landmark materials and shader composition, existing 14-landmark collision coverage, neighborhood geometry, arrival raft, reflection update schedule and cyber-city tests pass. JavaScript syntax and diff checks pass. These CPU/source tests do not verify GPU shader compilation, visual quality, FPS or multiplayer. The managed preview lacks WebGL2, so live visual/performance validation remains outstanding. Existing project has no authoritative multiplayer implementation.

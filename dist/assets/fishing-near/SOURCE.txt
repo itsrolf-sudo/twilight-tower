@@ -1,0 +1,4 @@
+User-supplied fishing-boat.glb.zip / fishing-boat.glb
+Original GLB SHA-256: 3e9785eec9feecd8e0fb8318b7c568eb9059b20c5ae50362066874d10e24448d
+Original geometry: 500,000 triangles. Runtime geometry: near 80,000; far 11,999.
+Full-resolution authored PBR maps; EXT_texture_webp. See docs/fishing-boat.md.

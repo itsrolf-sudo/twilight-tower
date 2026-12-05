@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import * as T from '../dist/vendor/three.module.js';
+import {planShuttleRoutes,shuttlePose,shuttleGeometry,createShuttleTraffic,trafficTiers} from '../dist/shuttle-traffic.js';
+const buildings=JSON.parse(fs.readFileSync(new URL('../dist/assets/manhattan/footprints.json',import.meta.url))).map(b=>{const xs=b.p.map(p=>p[0]),zs=b.p.map(p=>p[1]);return {...b,x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...zs)-Math.min(...zs)}});
+const before=JSON.stringify(buildings),routes=planShuttleRoutes(buildings),dummy=new T.Object3D();assert(routes.length>=40);assert.equal(JSON.stringify(buildings),before);
+for(const route of routes){const near=buildings.filter(b=>route.points.some(p=>Math.abs(p.x-b.x)<b.w/2+10&&Math.abs(p.z-b.z)<b.d/2+10));for(let t=0;t<route.length/route.speed;t+=.35){shuttlePose(route,t,0,17,dummy);assert(dummy.matrix.elements.every(Number.isFinite));assert(!near.some(b=>Math.abs(dummy.position.x-b.x)<b.w/2+7&&Math.abs(dummy.position.z-b.z)<b.d/2+7&&dummy.position.y<b.h+20),'building and rooftop clearance');const old=dummy.position.clone();shuttlePose(route,t+1/60,0,17,dummy);const speed=old.distanceTo(dummy.position)*60;assert(speed>route.speed*.93&&speed<route.speed*1.07,'arc-length speed and continuity');}}
+for(let t=0;t<180;t+=1){const positions=[];for(const route of routes)for(let i=0;i<34;i++){shuttlePose(route,t,i,34,dummy);positions.push(dummy.position.clone());}for(let i=0;i<positions.length;i++)for(let j=i+1;j<positions.length;j++)assert(positions[i].distanceTo(positions[j])>8,'safe vehicle spacing');}
+for(let level=0;level<3;level++){let triangles=0;for(const geo of Object.values(shuttleGeometry(level))){geo.computeBoundingBox();assert(geo.boundingBox.min.y>=-.4);assert(geo.attributes.position.array.every(Number.isFinite));triangles+=geo.attributes.position.count/3;}console.log('LOD',level,'triangles',triangles);}
+const scene=new T.Scene(),traffic=createShuttleTraffic(scene,buildings);for(const mode of Object.keys(trafficTiers)){traffic.update(40,new T.Vector3(0,30,1000),mode);assert(scene.userData.skyTraffic.active<=trafficTiers[mode].count);assert(scene.userData.skyTraffic.near<=trafficTiers[mode].near);for(const pool of traffic.pools)for(const mesh of pool.meshes)assert(mesh.count<=1440);console.log(mode,scene.userData.skyTraffic);}
+console.log('PASS shuttle clearance, spacing, smooth motion, geometry and bounded quality pools');
+shuttlePose(traffic.routes[0],40,0,10,dummy);traffic.update(40,dummy.position.clone(), 'high');assert(scene.userData.skyTraffic.near>0,'near cabin LOD is active');
+const camera=new T.PerspectiveCamera(60,1,.1,5000);camera.position.set(0,100,1000);camera.lookAt(0,100,-1000);traffic.update(40,camera.position,'high',camera);assert(scene.userData.skyTraffic.visible<=scene.userData.skyTraffic.active);
+for(const route of routes){const a=new T.Object3D(),b=new T.Object3D();for(const fps of[30,60,144]){shuttlePose(route,64-1/fps,0,17,a);shuttlePose(route,64,0,17,b);assert(a.position.distanceTo(b.position)<route.speed/fps*1.15,'lane cycle has no teleport');}}
+console.log('PASS near-detail activation, camera culling and lane-cycle continuity');
+
+const point=routes[0].points[80],raised=planShuttleRoutes(buildings,[{start:new T.Vector3(point.x-10,1000,point.z),length:20,dx:1,dz:0,y:1000,slope:0}]);assert(raised[0].y>1029,'traffic clears a bridge even between building footprints');
+console.log('PASS explicit skybridge clearance');
+
+assert(routes.slice(28).some(r=>r.points.some(p=>p.z< -1000)),'new northern flight corridors');

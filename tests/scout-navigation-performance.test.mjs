@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createRoofGraph,localPath} from '../dist/scout-navigation.js';
+import * as T from '../dist/vendor/three.module.js';
+let checks=0;
+const buildings=Array.from({length:6000},(_,i)=>{const x=(i%100)*40,z=Math.floor(i/100)*40;return {x,z,h:24,landmark:'fixture',p:[[x,z],[x+20,z],[x+20,z+20],[x,z+20]]};});
+const inside=(b,x,z)=>{checks++;return x>=b.p[0][0]&&x<=b.p[1][0]&&z>=b.p[0][1]&&z<=b.p[2][1];};
+const graph=createRoofGraph(buildings,inside);checks=0;
+for(const b of buildings)assert.equal(graph.roofAt(new T.Vector3(b.x+10,20,b.z+10)),b);
+assert.ok(checks<6000*12,`Spatial lookup checked ${checks} polygons`);
+const surfaces={floor:()=>0,blocked:(a,b)=> b.x>3&&b.x<6&&Math.abs(b.z)<3};
+const route=localPath(new T.Vector3(0,0,0),new T.Vector3(10,0,0),surfaces);
+assert.ok(route?.length);assert.equal(route.at(-1).x,10);
+console.log(`PASS 6000 roof lookups: ${checks} polygon checks; heap pathfinding detours around obstacle`);
+const {localPathSearch}=await import('../dist/scout-navigation.js');const search=localPathSearch(new T.Vector3(0,0,0),new T.Vector3(10,0,0),surfaces);let result,yields=0;do{result=search.next();if(!result.done)yields++;}while(!result.done);assert(yields>0);assert.deepEqual(result.value.map(p=>p.toArray()),route.map(p=>p.toArray()));console.log('PASS incremental route matches synchronous route; work split over',yields,'yield points');

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.js';
+import {walkwayMaterials} from '../dist/walkway-finish.js';
+import {addWalkways,walkwayFloor,walkwayBlocked} from '../dist/rooftop-walkways.js';
+const requested=[];
+globalThis.document={};
+T.TextureLoader.prototype.load=function(url){requested.push(url);return new T.Texture({width:64,height:64});};
+const a=walkwayMaterials(),b=walkwayMaterials();
+assert.equal(a.deck.map,b.deck.map);assert.equal(a.deck.roughnessMap,a.deck.metalnessMap);
+assert.deepEqual(requested,['./assets/docks/landing-steel.webp','./assets/docks/landing-relief.webp','./assets/docks/landing-response.webp']);
+assert.equal(a.deck.metalness,1);
+const shader={vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+a.deck.onBeforeCompile(shader);assert(shader.fragmentShader.includes('float reflectedStrip='));
+const scene=new T.Scene(),link={start:new T.Vector3(0,10,0),end:new T.Vector3(20,16,0)},group=await addWalkways(scene,[link]);
+for(let i=0;i<200&&!group.children.length;i++)group.userData.update(new T.Vector3(10,13,0));assert.equal(group.children.length,1);
+const lod=group.children[0];assert.equal(lod.levels.length,2);assert.equal(lod.levels[0].object.children.length,4);assert.equal(lod.levels[1].object.children.length,2);
+for(let x=0;x<=20;x+=.1){assert(Math.abs(walkwayFloor(x,0,20)-(10+x*.3))<1e-8);assert(!walkwayBlocked(x,10+x*.3,0,.36,1.75));}
+for(const level of lod.levels)level.object.traverse(o=>{if(o.geometry)assert([...o.geometry.attributes.position.array].every(Number.isFinite));});
+let uploads=0,compiled=false;await group.userData.prepare({initTexture(t){assert([a.deck.map,a.deck.normalMap,a.deck.roughnessMap].includes(t));uploads++;},async compileAsync(root,camera,target){assert.equal(root.children.length,4);assert.equal(target,scene);compiled=true;}},new T.PerspectiveCamera());assert.equal(uploads,3);assert(compiled);
+console.log('PASS shared mipmapped texture, dock metal finish, unchanged batches/collisions, finite LODs and prewarm');

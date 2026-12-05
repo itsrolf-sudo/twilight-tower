@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.js';
+import {writeInstance} from '../dist/instance-updates.js';
+const g=new T.BoxGeometry(),m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),192);
+g.setAttribute('campState',new T.InstancedBufferAttribute(new Float32Array(576),3));
+const mat=new T.Matrix4().makeTranslation(.123456789,40,12),state={seed:.123456789,pulse:0,collapse:0};
+writeInstance(m,0,mat,state);const v=m.instanceMatrix.version,s=g.attributes.campState.version;
+m.instanceMatrix.clearUpdateRanges();g.attributes.campState.clearUpdateRanges();
+for(let i=0;i<600;i++)writeInstance(m,0,mat,state);
+assert.equal(m.instanceMatrix.version,v);assert.equal(g.attributes.campState.version,s);
+mat.elements[12]+=.1;writeInstance(m,0,mat,state);assert.equal(m.instanceMatrix.version,v+1);assert.equal(m.instanceMatrix.updateRanges[0].count,16);
+state.pulse=.5;writeInstance(m,0,mat,state);assert.equal(g.attributes.campState.version,s+1);
+console.log('PASS 600 stationary frames produce zero uploads; movement and deformation update independently');

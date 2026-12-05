@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.js';
+import {arrivalScaffold} from '../dist/rooftop-walkways.js';
+import {arrivalWeaponPosition,createArrivalWeapon} from '../dist/arrival-weapon.js';
+import {WEAPON} from '../dist/survival-rules.js';
+const inside=(b,x,z,r=0)=>x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r;
+const b={x:0,z:0,w:20,d:20,h:24,p:[[-10,-10],[10,-10],[10,10],[-10,10]]};
+const arrival=arrivalScaffold({x:0,z:35,w:12,d:12,height:1.35},[b],inside);
+const surfaces={floor:()=>20,blocked:()=>false};
+const position=arrivalWeaponPosition(arrival,inside,()=>false,surfaces);
+assert(inside(b,position.x,position.z,-.75));assert.equal(position.y,20);
+assert(position.distanceTo(arrival.links.at(-1).end)<6);
+const fallback=arrivalWeaponPosition(arrival,inside,()=>true,surfaces);
+assert(fallback.equals(arrival.links.at(-1).end),'crowded roofs retain pickup on validated landing');
+const template=new T.Group();template.visible=false;
+const scene=new T.Scene(),pickup=createArrivalWeapon(scene,template,position);
+assert(!pickup.owned);assert(pickup.root.visible);assert(pickup.root.children[0].visible);
+assert.equal(pickup.collect(position.clone().add(new T.Vector3(0,-10,0))),0,'no collection from below roof');
+assert.equal(pickup.collect(position.clone().add(new T.Vector3(10,0,0))),0);
+assert.equal(pickup.collect(position),WEAPON.initial);assert(pickup.owned);assert(!pickup.root.visible);
+assert.equal(pickup.collect(position),0,'single claim');
+pickup.reset();assert(!pickup.owned);assert(pickup.root.visible);assert.equal(pickup.collect(position),12);
+// Integration guards: player only; scout inventories retain their original loadout.
+const {readFileSync}=await import('node:fs');const game=readFileSync(new URL('../dist/game.js',import.meta.url),'utf8'),player=readFileSync(new URL('../dist/player.js',import.meta.url),'utf8');
+assert.match(game,/function shoot\(\)\{[^\n]*if\(!arrivalWeapon\?\.owned/);
+assert.match(game,/function reload\(\)\{[^\n]*arrivalWeapon\?\.owned/);
+assert.match(game,/function reset\(\)\{[^\n]*arrivalWeapon\?\.reset\(\);playerController\?\.setArmed\(false\)/);
+assert(game.includes('playerController.setArmed(!!arrivalWeapon?.owned)'));
+assert(player.includes('get weaponReady(){return armed&&aimWeight>.85;}'));
+console.log('PASS arrival-roof placement, clearance fallback, vertical pickup range, one-time claim, restart, unarmed combat guards and respawn ownership');
+
+const {buildRifle}=await import('../dist/rifle.js');
+const equipped=buildRifle();equipped.position.set(0,1.4,.3);equipped.rotation.set(.4,.2,.7);equipped.visible=false;
+const ground=createArrivalWeapon(new T.Scene(),equipped,new T.Vector3(12,35.8,18));
+assert.equal(ground.root.children.length,1,'weapon itself is loot; no substitute crate or tray');
+const model=ground.root.children[0];assert(model.scale.equals(equipped.scale));
+assert.equal(model.children.length,equipped.children.length);
+for(let i=0;i<equipped.children.length;i++){assert.equal(model.children[i].geometry,equipped.children[i].geometry);assert.equal(model.children[i].material,equipped.children[i].material);}
+ground.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(model);
+assert(Math.abs(box.min.y-35.808)<1e-6,'same rifle rests just above roof without sinking or floating');
+assert.equal(equipped.position.y,1.4,'pickup transforms never modify equipped asset');
+console.log('PASS identical equipped mesh/material/scale, roof contact, no loot crate');

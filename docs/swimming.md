@@ -1,0 +1,9 @@
+# Ocean swimming
+
+The player, dock resident and ENSO monk share the original `HumanSwimming` motion extracted from the homeless NPC GLB. `scripts/extract-swimming.py` reproducibly extracts its 52 quaternion tracks and rest rotations into a 108,709-byte gzip asset, avoiding another download of the NPC mesh or textures. Local rest-pose corrections retain each target skeleton's bone lengths. The final 0.18 seconds blend to the first pose for repeat playback.
+
+The player traversal controller now has a distinct `swim` state. Deep water supports buoyancy, not grounded walking. Normal/Shift speeds are 2.2/3.1 m/s with water drag, wave following and gradual animation transitions. Releasing movement keeps the swimming loop active at a slower rate. Jumping from water is disabled; wall grabbing, wall climbing, vehicle boarding and the existing open-bow raft recovery remain available. The rifle stays stowed while swimming so aiming IK does not interrupt strokes. Shallow supported surfaces can still be stood on.
+
+Both existing NPC controllers detect unsupported water entry, descend under gravity, switch to the shared clip and follow the water surface. Their existing dock routes/idle behavior are unchanged. They do not gain new autonomous swim navigation or rescue AI.
+
+Swim strokes use small pooled droplets/ripples and water-stroke audio instead of wading footsteps. No new lights or physics engine. Tests validate all three actual source rig hierarchies, 52 bound tracks, loop continuity, unchanged bone lengths, head height, NPC entry, no water jumping, dry exit, motion at 30/60/144 Hz, existing traversal and raft movement. These are CPU/animation checks, not rendered FPS measurements. Full visual playback and GPU performance remain unverified because the preview environment lacks WebGL2. Existing prototype has no authoritative multiplayer synchronization.

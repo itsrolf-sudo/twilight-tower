@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from '../dist/vendor/three.module.js';
+import {cleanRing} from '../dist/facade-layout.js';
+import {lowerEastSideLanding,lowerEastSideResidentPlacement} from '../dist/fast-travel.js';
+import {addLesDockDetail} from '../dist/les-dock-detail.js';
+const data=name=>JSON.parse(fs.readFileSync(new URL('../dist/assets/manhattan/'+name+'.json',import.meta.url)));
+const buildings=data('footprints').map(b=>{const p=cleanRing(b.p),xs=p.map(v=>v[0]),zs=p.map(v=>v[1]);return {...b,p,x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2};});
+const plan=lowerEastSideLanding(data('streets').intersections),scene=new T.Scene();
+const group=addLesDockDetail(scene,plan,buildings);
+const meshes=[];group.traverse(o=>{if(o.isMesh)meshes.push(o);});
+assert.equal(meshes.length,6,'six fixed batches including ivy leaves and stems');
+assert(group.userData.facades>0&&group.userData.facades<=6);
+let triangles=0;
+for(const mesh of meshes){assert(!mesh.castShadow);assert([...mesh.geometry.attributes.position.array].every(Number.isFinite));triangles+=mesh.geometry.index.count/3;}
+assert(triangles<65000);
+const point=(x,z)=>new T.Vector3(plan.x+x,3,plan.z+z);
+assert(!plan.blocked(point(0,0),point(0,0)),'spawn stays clear');
+for(let z=-10;z<=10;z+=.25)assert(!plan.blocked(point(0,z),point(0,z)),'center passage stays open');
+assert(plan.blocked(point(2.5,0),point(3.1,0)),'railings have collision');
+assert(!plan.blocked(point(-2.5,0),point(-3.1,0)),'jet ski boarding gap remains open');
+for(const z of [-8,8])assert(plan.blocked(point(2.5,z),point(3.1,z)),'extended railings block movement');
+const resident=lowerEastSideResidentPlacement(plan).residentPosition;assert(!plan.blocked(resident,resident,.45,1.9),'resident clears extension hardware');assert(Math.abs(resident.z-plan.z)<plan.d/2-1);
+plan.update(point(0,0));assert(group.visible);plan.update(point(200,0));assert(!group.visible);
+console.log(`PASS ${group.userData.facades} facades, ${triangles} triangles, 6 batches, clear spawn and passage, railing collision and distance culling`);

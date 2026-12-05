@@ -1,0 +1,9 @@
+export class DroneAudio {
+ start(drones){this.drones=drones;try{if(this.context){this.context.resume();return}const c=this.context=new AudioContext();this.voices=Array.from({length:4},()=>{const gain=c.createGain(),pan=c.createStereoPanner(),filter=c.createBiquadFilter();gain.gain.value=0;filter.type='lowpass';filter.frequency.value=2500;filter.connect(gain);gain.connect(pan);pan.connect(c.destination);const sources=[];for(const [ratio,level]of[[1,.4],[2.03,.13],[3.07,.055]]){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.value=105*ratio;g.gain.value=level;o.connect(g);g.connect(filter);o.start();sources.push({o,ratio});}return {gain,pan,filter,sources,drone:null};});}catch{}}
+ update(position,yaw,time,enabled){if(!this.context)return;const now=this.context.currentTime;if(now<(this.nextUpdate??0)&&enabled===this.enabled)return;this.enabled=enabled;this.nextUpdate=now+.1;
+ const candidates=enabled?this.drones.filter(d=>d.alive&&d.mesh.position.distanceToSquared(position)<110*110).sort((a,b)=>a.mesh.position.distanceToSquared(position)-b.mesh.position.distanceToSquared(position)).slice(0,4):[];
+ for(const v of this.voices)if(!candidates.includes(v.drone))v.drone=null;
+ for(const d of candidates)if(!this.voices.some(v=>v.drone===d)){const free=this.voices.find(v=>!v.drone);if(free)free.drone=d;}
+ for(const v of this.voices){if(!v.drone){v.gain.gain.setTargetAtTime(0,now,.1);continue;}const p=v.drone.mesh.position,dx=p.x-position.x,dz=p.z-position.z,distance=Math.hypot(dx,p.y-position.y,dz),base=105+(v.drone.angle%6)*7;v.gain.gain.setTargetAtTime(.16*Math.max(0,1-distance/110)**2,now,.1);v.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(8,distance))),now,.08);v.filter.frequency.setTargetAtTime(650+2200/(1+distance*.05),now,.15);for(const s of v.sources)s.o.frequency.setTargetAtTime(base*(1+.025*Math.sin(time*8+base))*s.ratio,now,.08);}
+ }
+}

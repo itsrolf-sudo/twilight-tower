@@ -1,0 +1,2 @@
+import assert from 'node:assert/strict';import {updateMaterialClocks} from '../dist/material-clock.js';
+const banner={userData:{shader:{uniforms:{bannerTime:{value:0}}}}},city={userData:{shader:{uniforms:{billboardTime:{value:0}}}}};updateMaterialClocks(new Set([banner,city,{userData:{}},{userData:{shader:{uniforms:{}}}}]),42);assert.equal(banner.userData.shader.uniforms.bannerTime.value,42);assert.equal(city.userData.shader.uniforms.billboardTime.value,42);console.log('PASS heterogeneous animated shaders, uncompiled materials and missing uniforms');

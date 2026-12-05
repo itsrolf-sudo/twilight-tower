@@ -1,0 +1,2 @@
+import assert from 'node:assert/strict';import {reflectionFootprints} from '../dist/reflection-footprints.js';
+const p=[[0,0],[9,2],[5,11],[-3,6]],g=reflectionFootprints([{x:3,z:5,h:30,w:12,d:12,p}]);const a=g.attributes.position;for(let i=0;i<a.count;i++){assert(p.some(v=>v[0]===a.getX(i)&&v[1]===a.getZ(i)));assert([-4,26].includes(a.getY(i)));}assert.equal(a.count/3,10);assert(Number.isFinite(g.boundingSphere.radius));console.log('PASS rotated footprint edges, roof elevation, closed side walls and triangle budget');

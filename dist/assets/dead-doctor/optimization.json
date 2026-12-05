@@ -1,0 +1,23 @@
+{
+  "sourceBytes": 33077312,
+  "levels": [
+    {
+      "name": "near",
+      "bytes": 15180104,
+      "triangles": 55000,
+      "texturesUnchanged": true
+    },
+    {
+      "name": "mid",
+      "bytes": 345403,
+      "triangles": 11000,
+      "texturesUnchanged": true
+    },
+    {
+      "name": "far",
+      "bytes": 72278,
+      "triangles": 2100,
+      "texturesUnchanged": true
+    }
+  ]
+}
